@@ -40,6 +40,9 @@ jobs:
           # Every `path = submodules/<repo>` entry in .gitmodules.
           paths="$(git config --file .gitmodules --get-regexp 'submodule\..*\.path$' 2>/dev/null \
                    | awk '{print $2}' | sort -u || true)"
+          # Modules kept in this repo.
+          paths="${paths} $(ls -d modules/* 2>/dev/null || true)"
+          paths="$(xargs -n1 <<< "${paths}")"
           if [ -z "${paths}" ]; then
             echo 'matrix={"module_path":[]}' >> "$GITHUB_OUTPUT"
             echo 'count=0' >> "$GITHUB_OUTPUT"

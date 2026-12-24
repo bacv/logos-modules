@@ -1,12 +1,12 @@
 # bacv's Logos modules
 
-Module catalog for Logos Basecamp. To use it, add this URL as a package repository in Basecamp:
+Module catalog for Logos Basecamp, listed at https://bacv.github.io/logos-modules/. To use it, add this URL as a package repository in Basecamp:
 
 ```
 https://raw.githubusercontent.com/bacv/logos-modules/main/logos-repo.json
 ```
 
-Built from [`logos-co/logos-modules-release-base`](https://github.com/logos-co/logos-modules-release-base); the rest of this README is its maintainer guide.
+Built from [`logos-co/logos-modules-release-base`](https://github.com/logos-co/logos-modules-release-base); the rest of this README is its maintainer guide. Small modules live in `modules/`; `site/` generates the page.
 
 ## Quick start
 
