@@ -1,18 +1,12 @@
-# logos-modules-release-base
+# bacv's Logos modules
 
-A **fork-me** starting point for running your own Logos module catalog.
+Module catalog for Logos Basecamp. To use it, add this URL as a package repository in Basecamp:
 
-Fork this repo, add your modules as submodules, push — and you have a
-working module repository that the Logos clients (`lgpd`, the
-`package_downloader` module, the package-manager UI) can install from.
+```
+https://raw.githubusercontent.com/bacv/logos-modules/main/logos-repo.json
+```
 
-All the release machinery lives in the versioned, reusable
-[`logos-co/logos-modules-release-action`](https://github.com/logos-co/logos-modules-release-action).
-This repo only holds *your* submodules, *your* catalog metadata, and a
-thin layer of workflows that call the action. The canonical production
-catalog,
-[`logos-co/logos-modules-v2`](https://github.com/logos-co/logos-modules-v2),
-is built exactly this way.
+Built from [`logos-co/logos-modules-release-base`](https://github.com/logos-co/logos-modules-release-base); the rest of this README is its maintainer guide.
 
 ## Quick start
 
