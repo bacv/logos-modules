@@ -31,3 +31,11 @@ jobs:
       # Unset means GitHub-hosted; see "Runners and the Nix cache" in the README.
       runner: ${{ vars.RELEASE_RUNNER }}
       full_rebuild: ${{ inputs.full_rebuild == true }}
+
+  site:
+    needs: rebuild
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/site.yml
