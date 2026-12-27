@@ -1,4 +1,4 @@
-# bacv's Logos modules
+# Gusto's modules
 
 Module catalog for Logos Basecamp, listed at https://bacv.github.io/logos-modules/. To use it, add this URL as a package repository in Basecamp:
 

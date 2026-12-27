@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "name": "bacv-modules",
-  "displayName": "bacv's Logos Modules",
-  "description": "Logos Basecamp modules by bacv.",
+  "displayName": "Gusto's modules",
+  "description": "Logos Basecamp modules by Gusto.",
   "homepage": "https://github.com/bacv/logos-modules",
   "indexUrl": "https://github.com/bacv/logos-modules/releases/download/index/index.json",
   "trustedSigners": []

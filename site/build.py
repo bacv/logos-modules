@@ -13,7 +13,7 @@ PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>bacv's Logos modules</title>
+<title>Gusto's modules</title>
 <style>
 :root { color-scheme: light dark; --line: light-dark(#d9d9d4, #3a3a38); --soft: light-dark(#62625c, #a5a59e); }
 * { box-sizing: border-box; }
@@ -32,7 +32,7 @@ a { color: inherit; }
 </style>
 </head>
 <body>
-<h1>bacv's Logos modules</h1>
+<h1>Gusto's modules</h1>
 <label for="url">Add this package repository in Logos Basecamp:</label>
 <div class="add"><input id="url" readonly value="@URL@"><button id="copy">Copy</button></div>
 <main>@MODULES@</main>
