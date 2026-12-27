@@ -40,6 +40,13 @@ jobs:
           # Every `path = submodules/<repo>` entry in .gitmodules.
           paths="$(git config --file .gitmodules --get-regexp 'submodule\..*\.path$' 2>/dev/null \
                    | awk '{print $2}' | sort -u || true)"
+          # A repository with several modules lists their folders in the
+          # `modules` key of its .gitmodules entry.
+          while read -r key folders; do
+            path="$(git config --file .gitmodules --get "${key%.modules}.path")"
+            paths="$(grep -vxF "${path}" <<< "${paths}" || true)"
+            for folder in ${folders}; do paths="${paths} ${path}/${folder}"; done
+          done < <(git config --file .gitmodules --get-regexp 'submodule\..*\.modules$' 2>/dev/null || true)
           # Modules kept in this repo.
           paths="${paths} $(ls -d modules/* 2>/dev/null || true)"
           paths="$(xargs -n1 <<< "${paths}")"

@@ -16,3 +16,8 @@
 ; After cloning a fork, materialise the submodule working trees with:
 ;
 ;   git submodule update --init --recursive
+[submodule "treasure-hunt"]
+	path = submodules/treasure-hunt
+	url = https://github.com/bacv/treasure-hunt
+	branch = master
+	modules = module app
