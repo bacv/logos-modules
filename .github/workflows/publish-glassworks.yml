@@ -1,0 +1,98 @@
+name: Publish glassworks
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, for example 0.4.31"
+        required: true
+      test:
+        description: "Only make draft releases named <module>-v<version>-test, which the index ignores"
+        type: boolean
+        default: true
+
+concurrency:
+  group: publish-glassworks
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE: bacv/glassworks
+      VERSION: ${{ inputs.version }}
+      TEST: ${{ inputs.test }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the packages from the release page
+        run: |
+          set -euo pipefail
+          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$VERSION' is not a version"; exit 1; }
+          want=$(git rev-parse HEAD:submodules/glassworks)
+          got=$(gh api "repos/$SOURCE/commits/v$VERSION" --jq .sha)
+          [ "$want" = "$got" ] || { echo "::error::the catalog points at $want, but v$VERSION is $got"; exit 1; }
+          gh release download "v$VERSION" -R "$SOURCE" -D dist
+          (cd dist && sha256sum -c SHA256SUMS)
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            accept-flake-config = true
+            extra-substituters = https://cache.nix.logos.co/public
+            extra-trusted-public-keys = public:zaDAOkd+E3cQyFm9J7qejQYd9HoLJc1SJvnk68hNWeI=
+
+      - name: Check the packages and write the sidecars
+        run: |
+          set -euo pipefail
+          nix build github:logos-co/logos-package#lgx --out-link "$RUNNER_TEMP/lgx"
+          lgx=$RUNNER_TEMP/lgx/bin/lgx
+          for name in glassworks_core glassworks_ui; do
+            file=dist/$name-$VERSION.lgx
+            "$lgx" verify "$file"
+            manifest=$("$lgx" manifest "$file" --json)
+            [ "$(jq -r '.name+" "+.version' <<< "$manifest")" = "$name $VERSION" ] || { echo "::error::$file holds another module or version"; exit 1; }
+            built=$(jq -c '[.hashes|keys[]|select(startswith("variants/"))|ltrimstr("variants/")]|sort' <<< "$manifest")
+            [ "$built" = '["darwin-arm64","linux-amd64","linux-arm64"]' ] || { echo "::error::$file has only $built"; exit 1; }
+            mkdir -p "side/$name"
+            jq -n \
+              --arg tag "$name-v$VERSION" \
+              --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+              --arg sha "$(sha256sum "$file" | cut -d' ' -f1)" \
+              --argjson size "$(stat -c%s "$file")" \
+              --argjson built "$built" \
+              --argjson manifest "$manifest" \
+              '{publisherRef: $tag, releasedAt: $at, sha256: $sha, size: $size, rootHash: ($manifest.hashes.root // ""), builtVariants: $built, missingVariants: [], manifest: $manifest}' > "side/$name/sidecar.json"
+            cat "side/$name/sidecar.json"
+          done
+
+      - name: Publish both modules
+        run: |
+          set -euo pipefail
+          for name in glassworks_core glassworks_ui; do
+            file=dist/$name-$VERSION.lgx
+            sha=$(sha256sum "$file" | cut -d' ' -f1)
+            tag=$name-v$VERSION
+            [ "$TEST" = true ] && tag=$tag-test
+            old=$(gh release view "$tag" --json isDraft --jq .isDraft 2> /dev/null || true)
+            if [ "$old" = false ]; then
+              gh release view "$tag" --json assets --jq '.assets[].digest' | grep -qx "sha256:$sha" || { echo "::error::$tag is already published with another file"; exit 1; }
+              echo "::notice::$tag already has this file"
+              continue
+            fi
+            [ "$old" = true ] && gh release delete "$tag" -y
+            printf 'Built variants: darwin-arm64, linux-amd64, linux-arm64\nMissing variants: —\n' > notes.md
+            gh release create "$tag" "$file" "side/$name/sidecar.json" --draft --target "$GITHUB_SHA" --title "$name v$VERSION" --notes-file notes.md
+            gh release view "$tag" --json assets --jq '.assets[].digest' | grep -qx "sha256:$sha"
+            [ "$TEST" = true ] || gh release edit "$tag" --draft=false
+          done
+
+      - name: Rebuild the index
+        if: ${{ !inputs.test }}
+        run: gh api "repos/$GH_REPO/dispatches" -f event_type=rebuild-index
